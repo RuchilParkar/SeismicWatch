@@ -38,7 +38,7 @@ export default function ActivityChart({
         {subtitle && <span className="text-[11px] text-[#777777]">{subtitle}</span>}
       </div>
 
-      <div className="p-4">
+      <div className="p-3 sm:p-4">
         {loading && data.length === 0 ? (
           <div className="skeleton w-full" style={{ height }} />
         ) : data.length === 0 ? (
@@ -51,7 +51,7 @@ export default function ActivityChart({
         ) : (
           <div style={{ width: '100%', height }}>
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
+              <AreaChart data={data} margin={{ top: 10, right: 6, left: -24, bottom: 0 }}>
                 <CartesianGrid stroke="#EFEFEA" vertical={false} />
                 <XAxis
                   dataKey="label"

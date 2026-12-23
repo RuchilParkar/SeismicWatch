@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import BackButton from '../components/BackButton';
 import StatCard from '../components/StatCard';
 import FilterBar from '../components/FilterBar';
 import EarthquakeMap from '../components/EarthquakeMap';
@@ -23,21 +24,23 @@ export default function Dashboard({
   useUTC,
   mapOnly = false,
   maxMarkers = 1500,
+  onGoBack,
+  canGoBack = false,
 }) {
   const stats = useMemo(() => computeStatistics(events), [events]);
   const rangeConfig = getTimeRangeConfig(timeRange);
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Editorial Hero (Overview only) */}
       {!mapOnly && (
-        <section className="mb-8 border-b border-[#E5E5E0] pb-7">
+        <section className="mb-6 border-b border-[#E5E5E0] pb-6 sm:mb-8 sm:pb-7">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
               <p className="text-[11px] font-medium tracking-[0.14em] text-[#E66B35] uppercase">
                 Global Seismic Activity
               </p>
-              <h1 className="mt-2.5 font-serif text-[32px] font-normal leading-[1.15] tracking-[-0.02em] text-[#171717] sm:text-[42px]">
+              <h1 className="mt-2 font-serif text-[28px] font-normal leading-[1.15] tracking-[-0.02em] text-[#171717] sm:mt-2.5 sm:text-[42px]">
                 Understanding Earth&apos;s movement through real-time seismic data.
               </h1>
             </div>
@@ -55,10 +58,18 @@ export default function Dashboard({
         </section>
       )}
 
-      {/* Map-only compact title */}
+      {/* Map-only compact header with back button */}
       {mapOnly && (
         <div className="mb-5">
-          <h1 className="font-serif text-[28px] font-normal tracking-[-0.015em] text-[#171717]">
+          {onGoBack && (
+            <div className="mb-4">
+              <BackButton
+                onClick={onGoBack}
+                label={canGoBack ? 'Back' : 'Back to overview'}
+              />
+            </div>
+          )}
+          <h1 className="font-serif text-[26px] font-normal tracking-[-0.015em] text-[#171717] sm:text-[32px]">
             Live Seismic Map
           </h1>
           <p className="mt-1 text-[13px] text-[#777777]">
@@ -84,7 +95,7 @@ export default function Dashboard({
       {!mapOnly && (
         <section
           aria-label="Key seismic statistics"
-          className="grid grid-cols-2 divide-y divide-[#E5E5E0] border-b border-[#E5E5E0] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+          className="grid grid-cols-1 divide-y divide-[#E5E5E0] border-b border-[#E5E5E0] min-[360px]:grid-cols-2 min-[360px]:divide-x sm:grid-cols-4 sm:divide-y-0"
         >
           <StatCard
             label="Total earthquakes"
@@ -131,7 +142,7 @@ export default function Dashboard({
       )}
 
       {/* World Map Centrepiece */}
-      <section className="mt-7" aria-label="Interactive global earthquake map">
+      <section className="mt-6 sm:mt-7" aria-label="Interactive global earthquake map">
         <EarthquakeMap
           events={filteredEvents}
           selectedEvent={selectedEvent}
@@ -139,8 +150,8 @@ export default function Dashboard({
           useUTC={useUTC}
           heightClass={
             mapOnly
-              ? 'h-[calc(100vh-260px)] min-h-[500px]'
-              : 'h-[460px] lg:h-[540px]'
+              ? 'h-[60vh] min-h-[360px] sm:h-[calc(100vh-280px)] sm:min-h-[480px]'
+              : 'h-[340px] sm:h-[440px] lg:h-[540px]'
           }
           loading={loading}
           maxMarkers={maxMarkers}

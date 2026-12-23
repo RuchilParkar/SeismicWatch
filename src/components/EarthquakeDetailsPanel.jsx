@@ -70,20 +70,20 @@ export default function EarthquakeDetailsPanel({ event, onClose, useUTC = false 
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 divide-x divide-y divide-[#E5E5E0] text-[12px] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
-        <div className="px-5 py-3.5">
+      <dl className="grid grid-cols-1 divide-y divide-[#E5E5E0] text-[12px] min-[400px]:grid-cols-2 min-[400px]:divide-x sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <dt className="text-[11px] text-[#777777]">Latitude</dt>
           <dd className="mt-1 font-mono text-[#171717] tabular-nums">
             {event.latitude !== null ? `${event.latitude.toFixed(4)}°` : 'N/A'}
           </dd>
         </div>
-        <div className="px-5 py-3.5">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <dt className="text-[11px] text-[#777777]">Longitude</dt>
           <dd className="mt-1 font-mono text-[#171717] tabular-nums">
             {event.longitude !== null ? `${event.longitude.toFixed(4)}°` : 'N/A'}
           </dd>
         </div>
-        <div className="px-5 py-3.5">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <dt className="text-[11px] text-[#777777]">Depth</dt>
           <dd className="mt-1 font-mono text-[#171717] tabular-nums">
             {formatDepth(event.depth)}{' '}
@@ -92,19 +92,19 @@ export default function EarthquakeDetailsPanel({ event, onClose, useUTC = false 
             </span>
           </dd>
         </div>
-        <div className="px-5 py-3.5">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <dt className="text-[11px] text-[#777777]">Date &amp; time</dt>
           <dd className="mt-1 font-mono text-[11px] text-[#171717] tabular-nums">
             {formatDateTime(event.time, useUTC)}
           </dd>
         </div>
-        <div className="px-5 py-3.5">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <dt className="text-[11px] text-[#777777]">Tsunami alert</dt>
           <dd className={`mt-1 font-medium ${event.tsunami ? 'text-[#D94343]' : 'text-[#555555]'}`}>
             {event.tsunami ? 'Warning issued' : 'None flagged'}
           </dd>
         </div>
-        <div className="px-5 py-3.5">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
           <dt className="text-[11px] text-[#777777]">Event status</dt>
           <dd className="mt-1 capitalize text-[#171717]">
             {event.status || 'Unknown'}

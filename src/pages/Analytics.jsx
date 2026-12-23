@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { ExternalLink } from 'lucide-react';
+import BackButton from '../components/BackButton';
 import FilterBar from '../components/FilterBar';
 import StatCard from '../components/StatCard';
 import MagnitudeChart from '../components/MagnitudeChart';
@@ -30,6 +31,8 @@ export default function Analytics({
   onNavigateToMap,
   onExportCsv,
   useUTC,
+  onGoBack,
+  canGoBack = false,
 }) {
   const stats = useMemo(() => computeStatistics(filteredEvents), [filteredEvents]);
   const magDist = useMemo(() => buildMagnitudeDistribution(filteredEvents), [filteredEvents]);
@@ -41,12 +44,20 @@ export default function Analytics({
   const top10 = useMemo(() => getTopStrongestEvents(filteredEvents, 10), [filteredEvents]);
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mb-6">
+        {onGoBack && (
+          <div className="mb-4">
+            <BackButton
+              onClick={onGoBack}
+              label={canGoBack ? 'Back' : 'Back to overview'}
+            />
+          </div>
+        )}
         <p className="text-[11px] font-medium tracking-[0.14em] text-[#E66B35] uppercase">
           Statistical Analysis
         </p>
-        <h1 className="mt-2 font-serif text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#171717]">
+        <h1 className="mt-2 font-serif text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#171717] sm:text-[32px]">
           Seismic distributions and temporal trends
         </h1>
       </div>

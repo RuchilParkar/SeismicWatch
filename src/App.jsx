@@ -5,6 +5,12 @@ import Dashboard from './pages/Dashboard';
 import Analytics from './pages/Analytics';
 import History from './pages/History';
 import Settings from './pages/Settings';
+import NotFound from './pages/NotFound';
+import {
+  getPageFromPath,
+  getPathFromPage,
+  normalizePathname,
+} from './utils/routing';
 import {
   AUTO_REFRESH_INTERVAL_MS,
   DEFAULT_TIME_RANGE,
@@ -40,7 +46,65 @@ function loadSettings() {
 }
 
 export default function App() {
-  const [activePage, setActivePage] = useState('overview');
+  const [pathname, setPathname] = useState(() => normalizePathname(window.location.pathname));
+  const [activePage, setActivePage] = useState(() => getPageFromPath(window.location.pathname));
+  const [historyIndex, setHistoryIndex] = useState(() =>
+    typeof window.history.state?.swIndex === 'number' ? window.history.state.swIndex : 0
+  );
+  const canGoBack = historyIndex > 0;
+
+  const navigate = useCallback((page, { replace = false } = {}) => {
+    const targetPath = getPathFromPage(page);
+    const currentPath = normalizePathname(window.location.pathname);
+
+    if (targetPath === currentPath && !replace) {
+      return;
+    }
+
+    const currentIdx =
+      typeof window.history.state?.swIndex === 'number' ? window.history.state.swIndex : 0;
+    const nextIdx = replace ? currentIdx : currentIdx + 1;
+
+    if (replace) {
+      window.history.replaceState({ swIndex: nextIdx }, '', targetPath);
+    } else {
+      window.history.pushState({ swIndex: nextIdx }, '', targetPath);
+    }
+
+    setHistoryIndex(nextIdx);
+    setPathname(targetPath);
+    setActivePage(getPageFromPath(targetPath));
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const handleGoBack = useCallback(() => {
+    if (canGoBack) {
+      window.history.back();
+    } else {
+      navigate('overview', { replace: false });
+    }
+  }, [canGoBack, navigate]);
+
+  // Initialize history state & listen for browser Back/Forward buttons
+  useEffect(() => {
+    if (typeof window.history.state?.swIndex !== 'number') {
+      window.history.replaceState(
+        { swIndex: 0 },
+        '',
+        window.location.pathname + window.location.search + window.location.hash
+      );
+    }
+
+    const onPopState = (event) => {
+      const nextPath = normalizePathname(window.location.pathname);
+      setPathname(nextPath);
+      setActivePage(getPageFromPath(nextPath));
+      setHistoryIndex(typeof event.state?.swIndex === 'number' ? event.state.swIndex : 0);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const [timeRange, setTimeRange] = useState(DEFAULT_TIME_RANGE);
   const [searchQuery, setSearchQuery] = useState('');
@@ -241,7 +305,7 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-[#F7F7F4] text-[#171717]">
       <Navbar
         activePage={activePage}
-        onNavigate={setActivePage}
+        onNavigate={navigate}
         onManualRefresh={() => loadData({ range: timeRange, manual: true })}
         isRefreshing={isRefreshing}
         lastUpdated={lastUpdated}
@@ -316,6 +380,8 @@ export default function App() {
             useUTC={settings.useUTC}
             mapOnly={true}
             maxMarkers={settings.maxMarkers}
+            onGoBack={handleGoBack}
+            canGoBack={canGoBack}
           />
         )}
 
@@ -334,6 +400,8 @@ export default function App() {
             onSelectEvent={setSelectedEvent}
             onExportCsv={handleExportCsv}
             useUTC={settings.useUTC}
+            onGoBack={handleGoBack}
+            canGoBack={canGoBack}
           />
         )}
 
@@ -349,9 +417,11 @@ export default function App() {
             minMag={minMag}
             onMinMagChange={setMinMag}
             onSelectEvent={setSelectedEvent}
-            onNavigateToMap={() => setActivePage('map')}
+            onNavigateToMap={() => navigate('map')}
             onExportCsv={handleExportCsv}
             useUTC={settings.useUTC}
+            onGoBack={handleGoBack}
+            canGoBack={canGoBack}
           />
         )}
 
@@ -361,6 +431,17 @@ export default function App() {
             onUpdateSettings={updateSettings}
             metadata={metadata}
             onManualRefresh={() => loadData({ range: timeRange, manual: true })}
+            onGoBack={handleGoBack}
+            canGoBack={canGoBack}
+          />
+        )}
+
+        {activePage === 'not-found' && (
+          <NotFound
+            pathname={pathname}
+            onGoHome={() => navigate('overview')}
+            onGoBack={handleGoBack}
+            canGoBack={canGoBack}
           />
         )}
       </main>
@@ -442,7 +523,7 @@ export default function App() {
                       onClick={() => {
                         handleSelectAndLocate(ev);
                         if (activePage !== 'overview' && activePage !== 'map') {
-                          setActivePage('map');
+                          navigate('map');
                         }
                       }}
                       className="flex w-full items-start gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[#FAF9F6]"
@@ -494,7 +575,7 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       handleSelectAndLocate(event);
-                      setActivePage('map');
+                      navigate('map');
                       dismissToast(id);
                     }}
                     className="mt-1 text-[11px] font-medium text-[#E66B35] hover:underline"

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
+import BackButton from '../components/BackButton';
 import { TIME_RANGES } from '../services/earthquakeApi';
 
 export default function Settings({
@@ -7,14 +8,24 @@ export default function Settings({
   onUpdateSettings,
   metadata,
   onManualRefresh,
+  onGoBack,
+  canGoBack = false,
 }) {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mb-8 border-b border-[#E5E5E0] pb-6">
+        {onGoBack && (
+          <div className="mb-4">
+            <BackButton
+              onClick={onGoBack}
+              label={canGoBack ? 'Back' : 'Back to overview'}
+            />
+          </div>
+        )}
         <p className="text-[11px] font-medium tracking-[0.14em] text-[#E66B35] uppercase">
           Configuration
         </p>
-        <h1 className="mt-2 font-serif text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#171717]">
+        <h1 className="mt-2 font-serif text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#171717] sm:text-[32px]">
           Monitoring preferences
         </h1>
       </div>

@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import BackButton from '../components/BackButton';
 import FilterBar from '../components/FilterBar';
 import StatCard from '../components/StatCard';
 import EarthquakeTable from '../components/EarthquakeTable';
@@ -19,6 +20,8 @@ export default function History({
   onSelectEvent,
   onExportCsv,
   useUTC,
+  onGoBack,
+  canGoBack = false,
 }) {
   const stats = useMemo(() => computeStatistics(filteredEvents), [filteredEvents]);
   const avgDepth = useMemo(() => {
@@ -28,12 +31,20 @@ export default function History({
   }, [filteredEvents]);
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mb-6">
+        {onGoBack && (
+          <div className="mb-4">
+            <BackButton
+              onClick={onGoBack}
+              label={canGoBack ? 'Back' : 'Back to overview'}
+            />
+          </div>
+        )}
         <p className="text-[11px] font-medium tracking-[0.14em] text-[#E66B35] uppercase">
           Seismic Archive
         </p>
-        <h1 className="mt-2 font-serif text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#171717]">
+        <h1 className="mt-2 font-serif text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#171717] sm:text-[32px]">
           Earthquake history and records
         </h1>
       </div>
