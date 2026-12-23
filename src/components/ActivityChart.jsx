@@ -13,12 +13,12 @@ function CustomTooltip({ active, payload, label }) {
   if (!active || !payload || !payload.length) return null;
   const entry = payload[0].payload;
   return (
-    <div className="rounded-md border border-[#283652] bg-[#0c1220] px-3 py-2 shadow-xl">
-      <div className="font-mono text-xs font-semibold text-slate-100">{label}</div>
+    <div className="border border-[#171717] bg-[#FFFFFF] px-3 py-2">
+      <div className="font-mono text-[11px] font-medium text-[#171717]">{label}</div>
       <div className="mt-1 space-y-0.5 font-mono text-[11px] tabular-nums">
-        <div className="text-amber-300">Total: {entry.count.toLocaleString()}</div>
-        <div className="text-red-400">Significant (M 4.5+): {entry.significant}</div>
-        <div className="text-slate-400">Peak Mag: M {entry.maxMag.toFixed(1)}</div>
+        <div className="text-[#171717]">Total: {entry.count.toLocaleString()}</div>
+        <div className="text-[#D94343]">M 4.5+: {entry.significant}</div>
+        <div className="text-[#777777]">Peak: M {entry.maxMag.toFixed(1)}</div>
       </div>
     </div>
   );
@@ -26,67 +26,61 @@ function CustomTooltip({ active, payload, label }) {
 
 export default function ActivityChart({
   data = [],
-  title = 'Seismic Activity Over Time',
-  subtitle = 'Recorded earthquake frequency across the selected window',
-  height = 260,
+  title = 'Earthquake activity over time',
+  subtitle,
+  height = 240,
   loading = false,
 }) {
   return (
-    <div className="rounded-lg border border-[#1b263b] bg-[#0c1220] p-4">
-      <div className="mb-4">
-        <h3 className="text-xs font-semibold tracking-wide text-slate-200 uppercase">
-          {title}
-        </h3>
-        {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+    <div className="border border-[#E5E5E0] bg-[#FFFFFF]">
+      <div className="flex items-baseline justify-between gap-2 border-b border-[#E5E5E0] px-5 py-3.5">
+        <h3 className="text-[13px] font-medium text-[#171717]">{title}</h3>
+        {subtitle && <span className="text-[11px] text-[#777777]">{subtitle}</span>}
       </div>
 
-      {loading && data.length === 0 ? (
-        <div className="skeleton w-full rounded" style={{ height }} />
-      ) : data.length === 0 ? (
-        <div
-          className="flex items-center justify-center text-xs text-slate-500"
-          style={{ height }}
-        >
-          No activity timeline data available for this range.
-        </div>
-      ) : (
-        <div style={{ width: '100%', height }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-              <defs>
-                <linearGradient id="seismicActivityFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.28} />
-                  <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.01} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="#162036" strokeDasharray="3 3" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                axisLine={{ stroke: '#1f2c44' }}
-                tickLine={false}
-                minTickGap={22}
-              />
-              <YAxis
-                tick={{ fill: '#64748b', fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <Area
-                type="monotone"
-                dataKey="count"
-                stroke="#f59e0b"
-                strokeWidth={2}
-                fillOpacity={1}
-                fill="url(#seismicActivityFill)"
-                activeDot={{ r: 4, fill: '#fbbf24', stroke: '#0c1220', strokeWidth: 2 }}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      )}
+      <div className="p-4">
+        {loading && data.length === 0 ? (
+          <div className="skeleton w-full" style={{ height }} />
+        ) : data.length === 0 ? (
+          <div
+            className="flex items-center justify-center font-mono text-[11px] text-[#777777]"
+            style={{ height }}
+          >
+            No timeline data available for selected period
+          </div>
+        ) : (
+          <div style={{ width: '100%', height }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
+                <CartesianGrid stroke="#EFEFEA" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: '#777777', fontSize: 10, fontFamily: 'JetBrains Mono, monospace' }}
+                  axisLine={{ stroke: '#E5E5E0' }}
+                  tickLine={false}
+                  minTickGap={24}
+                />
+                <YAxis
+                  tick={{ fill: '#777777', fontSize: 10, fontFamily: 'JetBrains Mono, monospace' }}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                />
+                <Tooltip content={<CustomTooltip />} />
+                <Area
+                  type="monotone"
+                  dataKey="count"
+                  stroke="#E66B35"
+                  strokeWidth={1.75}
+                  fill="#E66B35"
+                  fillOpacity={0.08}
+                  activeDot={{ r: 3.5, fill: '#E66B35', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

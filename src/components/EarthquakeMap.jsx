@@ -19,13 +19,13 @@ import {
   MAGNITUDE_SCALE,
 } from '../utils/earthquakeHelpers';
 
-const DEFAULT_CENTER = [20, 10];
+const DEFAULT_CENTER = [18, 12];
 const DEFAULT_ZOOM = 2;
 
-/**
- * Helper component to smoothly fly/pan to a selected event and invalidate size
- * when toggling fullscreen or sidebar collapse.
- */
+const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
+
 function MapController({ selectedEvent, isFullscreen, resetSignal }) {
   const map = useMap();
 
@@ -42,14 +42,14 @@ function MapController({ selectedEvent, isFullscreen, resetSignal }) {
     }
     const targetZoom = Math.max(map.getZoom(), 5);
     map.flyTo([selectedEvent.latitude, selectedEvent.longitude], targetZoom, {
-      duration: 0.9,
+      duration: 0.85,
       easeLinearity: 0.25,
     });
   }, [selectedEvent, map]);
 
   useEffect(() => {
     if (resetSignal > 0) {
-      map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.7 });
+      map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.65 });
     }
   }, [resetSignal, map]);
 
@@ -61,7 +61,7 @@ export default function EarthquakeMap({
   selectedEvent,
   onSelectEvent,
   useUTC = false,
-  heightClass = 'h-[460px]',
+  heightClass = 'h-[520px]',
   loading = false,
   maxMarkers = 1500,
 }) {
@@ -69,7 +69,7 @@ export default function EarthquakeMap({
   const [resetSignal, setResetSignal] = useState(0);
   const markerRefs = useRef({});
 
-  // Render strongest events on top so large/significant quakes are never buried
+  // Draw stronger earthquakes above smaller ones so major events stay prominent
   const orderedEvents = useMemo(() => {
     const sliced =
       events.length > maxMarkers
@@ -81,7 +81,6 @@ export default function EarthquakeMap({
     return [...sliced].sort((a, b) => (a.magnitude || -1) - (b.magnitude || -1));
   }, [events, maxMarkers]);
 
-  // Open popup programmatically when an event is selected from the table or list
   useEffect(() => {
     if (selectedEvent && markerRefs.current[selectedEvent.id]) {
       const marker = markerRefs.current[selectedEvent.id];
@@ -89,12 +88,11 @@ export default function EarthquakeMap({
         if (marker && typeof marker.openPopup === 'function') {
           marker.openPopup();
         }
-      }, 350);
+      }, 320);
       return () => clearTimeout(timer);
     }
   }, [selectedEvent]);
 
-  // Handle Escape key to exit fullscreen
   useEffect(() => {
     if (!isFullscreen) return;
     const onKeyDown = (e) => {
@@ -105,47 +103,47 @@ export default function EarthquakeMap({
   }, [isFullscreen]);
 
   const wrapperClass = isFullscreen
-    ? 'fixed inset-0 z-[1100] flex flex-col bg-[#070b14] p-3'
-    : `relative flex flex-col overflow-hidden rounded-lg border border-[#1b263b] bg-[#0c1220]`;
+    ? 'fixed inset-0 z-[1100] flex flex-col bg-[#F7F7F4] p-4'
+    : 'flex flex-col border border-[#E5E5E0] bg-[#FFFFFF]';
 
   return (
     <div className={wrapperClass}>
-      {/* Map toolbar */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#1b263b] bg-[#0c1220] px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="truncate text-xs font-semibold tracking-wide text-slate-200 uppercase">
-            Global Seismic Epicenters
-          </h2>
-          <span className="rounded border border-[#1b263b] bg-[#070b14] px-2 py-0.5 font-mono text-[11px] text-slate-400 tabular-nums">
+      {/* Map top strip */}
+      <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[#E5E5E0] bg-[#FFFFFF] px-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="truncate text-[12px] font-medium text-[#171717]">
+            World seismicity map
+          </span>
+          <span className="hidden font-mono text-[11px] text-[#777777] tabular-nums sm:inline">
             {events.length > maxMarkers
               ? `${orderedEvents.length.toLocaleString()} strongest of ${events.length.toLocaleString()}`
-              : `${orderedEvents.length.toLocaleString()} plotted`}
+              : `${orderedEvents.length.toLocaleString()} epicenters`}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setResetSignal((n) => n + 1)}
-            className="flex h-7 items-center gap-1.5 rounded border border-[#1b263b] bg-[#070b14] px-2 text-[11px] font-medium text-slate-300 transition-colors hover:border-[#283652] hover:text-white"
-            title="Reset map view to global"
+            className="flex h-7 items-center gap-1.5 border border-[#E5E5E0] bg-[#FFFFFF] px-2.5 text-[11px] text-[#555555] transition-colors hover:border-[#171717] hover:text-[#171717]"
+            title="Reset global view"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcw className="h-3 w-3" strokeWidth={1.6} />
             <span className="hidden sm:inline">Reset</span>
           </button>
           <button
             type="button"
             onClick={() => setIsFullscreen((prev) => !prev)}
-            className="flex h-7 items-center gap-1.5 rounded border border-[#1b263b] bg-[#070b14] px-2 text-[11px] font-medium text-slate-300 transition-colors hover:border-[#283652] hover:text-white"
-            aria-label={isFullscreen ? 'Exit fullscreen map' : 'Expand map fullscreen'}
+            className="flex h-7 items-center gap-1.5 border border-[#E5E5E0] bg-[#FFFFFF] px-2.5 text-[11px] text-[#555555] transition-colors hover:border-[#171717] hover:text-[#171717]"
+            aria-label={isFullscreen ? 'Exit fullscreen map' : 'Fullscreen map'}
             title={isFullscreen ? 'Exit fullscreen (Esc)' : 'Fullscreen map'}
           >
             {isFullscreen ? (
-              <Minimize2 className="h-3 w-3" />
+              <Minimize2 className="h-3 w-3" strokeWidth={1.6} />
             ) : (
-              <Maximize2 className="h-3 w-3" />
+              <Maximize2 className="h-3 w-3" strokeWidth={1.6} />
             )}
-            <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
+            <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Expand'}</span>
           </button>
         </div>
       </div>
@@ -164,9 +162,10 @@ export default function EarthquakeMap({
         >
           <ZoomControl position="topright" />
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            className="osm-dark-tiles"
+            attribution={OSM_ATTRIBUTION}
+            url={OSM_TILE_URL}
+            className="osm-editorial-tiles"
+            maxZoom={19}
           />
 
           <MapController
@@ -193,64 +192,59 @@ export default function EarthquakeMap({
                 center={[ev.latitude, ev.longitude]}
                 radius={isSelected ? radius + 4 : radius}
                 pathOptions={{
-                  color: isSelected ? '#f8fafc' : style.stroke,
+                  color: isSelected ? '#171717' : style.stroke,
                   fillColor: style.color,
                   fillOpacity: isSelected ? 0.92 : ev.magnitude >= 5 ? 0.78 : 0.62,
-                  weight: isSelected ? 2.5 : ev.magnitude >= 5 ? 1.5 : 1,
+                  weight: isSelected ? 2.2 : ev.magnitude >= 5 ? 1.2 : 0.85,
+                  opacity: isSelected ? 1 : 0.9,
                 }}
                 eventHandlers={{
                   click: () => onSelectEvent?.(ev),
                 }}
               >
                 <Popup>
-                  <div className="p-3.5 text-slate-200">
-                    <div className="flex items-start justify-between gap-3 border-b border-[#1b263b] pb-2.5">
-                      <div className="flex items-center gap-2">
+                  <div className="p-3.5 text-[#171717]">
+                    <div className="flex items-baseline justify-between gap-3 border-b border-[#E5E5E0] pb-2">
+                      <div className="flex items-baseline gap-1.5">
                         <span
-                          className="inline-flex h-7 min-w-11 items-center justify-center rounded border px-1.5 font-mono text-sm font-bold tabular-nums"
-                          style={{
-                            color: style.color,
-                            borderColor: `${style.color}55`,
-                            backgroundColor: `${style.color}18`,
-                          }}
+                          className="font-mono text-[16px] font-semibold tabular-nums"
+                          style={{ color: style.color }}
                         >
                           M {formatMagnitude(ev.magnitude)}
                         </span>
-                        <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                          {style.description}
-                        </span>
+                        <span className="text-[11px] text-[#777777]">{style.description}</span>
                       </div>
                       {ev.tsunami && (
-                        <span className="rounded border border-red-500/40 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-300 uppercase">
-                          Tsunami
+                        <span className="font-mono text-[10px] font-semibold text-[#D94343]">
+                          TSUNAMI
                         </span>
                       )}
                     </div>
 
-                    <p className="mt-2.5 text-xs font-medium leading-snug text-slate-100">
+                    <p className="mt-2.5 text-[13px] font-medium leading-snug text-[#171717]">
                       {ev.place}
                     </p>
 
-                    <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
+                    <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 text-[11px]">
                       <div>
-                        <dt className="text-slate-500">Depth</dt>
-                        <dd className="font-mono text-slate-200 tabular-nums">
-                          {formatDepth(ev.depth)} ({getDepthCategory(ev.depth)})
+                        <dt className="text-[#777777]">Depth</dt>
+                        <dd className="font-mono text-[#171717] tabular-nums">
+                          {formatDepth(ev.depth)} · {getDepthCategory(ev.depth)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-slate-500">Status</dt>
-                        <dd className="capitalize text-slate-200">{ev.status || 'Unknown'}</dd>
+                        <dt className="text-[#777777]">Status</dt>
+                        <dd className="capitalize text-[#171717]">{ev.status || 'Unknown'}</dd>
                       </div>
                       <div className="col-span-2">
-                        <dt className="text-slate-500">Date & Time</dt>
-                        <dd className="font-mono text-slate-200 tabular-nums">
+                        <dt className="text-[#777777]">Date &amp; time</dt>
+                        <dd className="font-mono text-[#171717] tabular-nums">
                           {formatDateTime(ev.time, useUTC)}
                         </dd>
                       </div>
                       <div className="col-span-2">
-                        <dt className="text-slate-500">Coordinates</dt>
-                        <dd className="font-mono text-slate-300 tabular-nums">
+                        <dt className="text-[#777777]">Coordinates</dt>
+                        <dd className="font-mono text-[#555555] tabular-nums">
                           {formatCoordinates(ev.latitude, ev.longitude)}
                         </dd>
                       </div>
@@ -261,10 +255,10 @@ export default function EarthquakeMap({
                         href={ev.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded border border-[#283652] bg-[#131d31] px-2.5 py-1.5 text-[11px] font-medium text-amber-300 transition-colors hover:bg-[#1b2944] hover:text-amber-200"
+                        className="mt-3 flex w-full items-center justify-center gap-1.5 border border-[#171717] bg-[#171717] px-2.5 py-1.5 text-[11px] font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F2F2F]"
                       >
-                        USGS Event Report
-                        <ExternalLink className="h-3 w-3" />
+                        USGS event report
+                        <ExternalLink className="h-3 w-3" strokeWidth={1.6} />
                       </a>
                     )}
                   </div>
@@ -274,37 +268,41 @@ export default function EarthquakeMap({
           })}
         </MapContainer>
 
-        {/* Loading overlay */}
         {loading && events.length === 0 && (
-          <div className="pointer-events-none absolute inset-0 z-[500] flex items-center justify-center bg-[#070b14]/70 backdrop-blur-[1px]">
-            <div className="rounded-md border border-[#1b263b] bg-[#0c1220] px-4 py-2.5 text-xs font-medium text-slate-300">
-              Loading live USGS epicenters…
+          <div className="pointer-events-none absolute inset-0 z-[500] flex items-center justify-center bg-[#F7F7F4]/80">
+            <div className="border border-[#E5E5E0] bg-[#FFFFFF] px-4 py-2 font-mono text-[11px] text-[#555555]">
+              Loading live USGS seismic data…
             </div>
           </div>
         )}
+      </div>
 
-        {/* Magnitude legend overlay */}
-        <div className="pointer-events-auto absolute bottom-3 left-3 z-[450] rounded-md border border-[#1f2c44] bg-[#090e19]/92 px-3 py-2 shadow-lg backdrop-blur-sm">
-          <div className="mb-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-            Magnitude Scale
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {MAGNITUDE_SCALE.map((item) => (
-              <div key={item.key} className="flex items-center gap-1.5">
-                <span
-                  className="inline-block h-2.5 w-2.5 rounded-full border"
-                  style={{
-                    backgroundColor: item.color,
-                    borderColor: item.stroke,
-                  }}
-                />
-                <span className="font-mono text-[10px] text-slate-300 tabular-nums">
-                  {item.label}
-                </span>
-              </div>
-            ))}
-          </div>
+      {/* Editorial magnitude legend strip below map */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E5E0] bg-[#FFFFFF] px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <span className="text-[11px] font-medium text-[#777777]">Magnitude scale</span>
+          {MAGNITUDE_SCALE.map((item) => (
+            <div key={item.key} className="flex items-center gap-1.5">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full border"
+                style={{
+                  backgroundColor: item.color,
+                  borderColor: item.stroke,
+                }}
+              />
+              <span className="font-mono text-[11px] text-[#171717] tabular-nums">
+                {item.label}
+              </span>
+              <span className="hidden text-[11px] text-[#777777] sm:inline">
+                {item.description}
+              </span>
+            </div>
+          ))}
         </div>
+
+        <span className="font-mono text-[10px] text-[#92928C]">
+          Marker area proportional to magnitude
+        </span>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { ExternalLink, Layers, MapPin, TrendingUp } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import FilterBar from '../components/FilterBar';
+import StatCard from '../components/StatCard';
 import MagnitudeChart from '../components/MagnitudeChart';
 import ActivityChart from '../components/ActivityChart';
 import {
@@ -40,7 +41,16 @@ export default function Analytics({
   const top10 = useMemo(() => getTopStrongestEvents(filteredEvents, 10), [filteredEvents]);
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mb-6">
+        <p className="text-[11px] font-medium tracking-[0.14em] text-[#E66B35] uppercase">
+          Statistical Analysis
+        </p>
+        <h1 className="mt-2 font-serif text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#171717]">
+          Seismic distributions and temporal trends
+        </h1>
+      </div>
+
       <FilterBar
         timeRange={timeRange}
         onTimeRangeChange={onTimeRangeChange}
@@ -53,97 +63,93 @@ export default function Analytics({
         onExportCsv={onExportCsv}
       />
 
-      {/* Quick analytical summary strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-[#1b263b] bg-[#0c1220] px-4 py-3">
-          <div className="text-[11px] font-medium text-slate-500">Analyzed Sample</div>
-          <div className="mt-1 font-mono text-xl font-semibold text-slate-100 tabular-nums">
-            {stats.total.toLocaleString()}
-          </div>
-        </div>
-        <div className="rounded-lg border border-[#1b263b] bg-[#0c1220] px-4 py-3">
-          <div className="text-[11px] font-medium text-slate-500">Peak Magnitude</div>
-          <div className="mt-1 font-mono text-xl font-semibold text-red-400 tabular-nums">
-            {stats.strongest !== null ? `M ${formatMagnitude(stats.strongest)}` : '—'}
-          </div>
-        </div>
-        <div className="rounded-lg border border-[#1b263b] bg-[#0c1220] px-4 py-3">
-          <div className="text-[11px] font-medium text-slate-500">Mean Magnitude</div>
-          <div className="mt-1 font-mono text-xl font-semibold text-yellow-300 tabular-nums">
-            {stats.average !== null ? stats.average.toFixed(2) : '—'}
-          </div>
-        </div>
-        <div className="rounded-lg border border-[#1b263b] bg-[#0c1220] px-4 py-3">
-          <div className="text-[11px] font-medium text-slate-500">Shallow Events (&lt; 70 km)</div>
-          <div className="mt-1 font-mono text-xl font-semibold text-orange-400 tabular-nums">
-            {stats.total > 0 ? `${Math.round((stats.shallowCount / stats.total) * 100)}%` : '—'}
-          </div>
-        </div>
+      {/* Horizontal summary row */}
+      <div className="grid grid-cols-2 divide-y divide-[#E5E5E0] border-b border-[#E5E5E0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <StatCard
+          label="Analyzed events"
+          value={stats.total.toLocaleString()}
+          loading={loading && events.length === 0}
+        />
+        <StatCard
+          label="Strongest recorded"
+          value={stats.strongest !== null ? formatMagnitude(stats.strongest) : '—'}
+          unit={stats.strongest !== null ? 'Mw' : undefined}
+          tone={stats.strongest >= 5 ? 'danger' : stats.strongest >= 4 ? 'accent' : 'default'}
+          loading={loading && events.length === 0}
+        />
+        <StatCard
+          label="Average magnitude"
+          value={stats.average !== null ? stats.average.toFixed(2) : '—'}
+          loading={loading && events.length === 0}
+        />
+        <StatCard
+          label="Shallow events"
+          value={stats.total > 0 ? `${Math.round((stats.shallowCount / stats.total) * 100)}%` : '—'}
+          detail="Focal depth under 70 km"
+          loading={loading && events.length === 0}
+        />
       </div>
 
       {/* Primary timeline chart */}
-      <ActivityChart
-        data={timeline}
-        title="Earthquake Activity Over Time"
-        subtitle={
-          timeRange === 'hour'
-            ? '10-minute intervals across the past hour'
-            : timeRange === 'day'
-            ? 'Hourly event count across the past 24 hours'
-            : 'Daily event frequency across the selected period'
-        }
-        height={290}
-        loading={loading}
-      />
+      <div className="mt-8">
+        <ActivityChart
+          data={timeline}
+          title="Earthquake activity over time"
+          subtitle={
+            timeRange === 'hour'
+              ? '10-minute intervals'
+              : timeRange === 'day'
+              ? 'Hourly count'
+              : 'Daily frequency'
+          }
+          height={280}
+          loading={loading}
+        />
+      </div>
 
-      {/* Distribution charts side by side */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {/* Magnitude & Depth distributions */}
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
         <MagnitudeChart
           data={magDist}
-          title="Earthquakes by Magnitude Range"
-          subtitle="Distribution across the USGS magnitude severity scale"
-          height={260}
+          title="Magnitude distribution"
+          subtitle="Grouped by Richter scale"
+          height={250}
           loading={loading}
         />
         <MagnitudeChart
           data={depthDist}
-          title="Depth Distribution"
-          subtitle="Focal depth profile from shallow crust to deep subduction zones"
-          height={260}
+          title="Depth distribution"
+          subtitle="Focal depth in kilometres"
+          height={250}
           loading={loading}
         />
       </div>
 
-      {/* Top 10 strongest earthquakes */}
-      <div className="overflow-hidden rounded-lg border border-[#1b263b] bg-[#0c1220]">
-        <div className="flex items-center justify-between border-b border-[#1b263b] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-red-400" />
-            <h3 className="text-xs font-semibold tracking-wide text-slate-200 uppercase">
-              Top 10 Strongest Earthquakes
-            </h3>
-          </div>
-          <span className="text-[11px] text-slate-500">
-            Click an event to inspect it on the live map
-          </span>
+      {/* Top 10 strongest earthquake events */}
+      <div className="mt-8 border border-[#E5E5E0] bg-[#FFFFFF]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E5E5E0] px-5 py-3.5">
+          <h3 className="text-[14px] font-medium text-[#171717]">
+            Strongest recorded events
+          </h3>
+          <span className="text-[12px] text-[#777777]">Top 10 · click to locate on map</span>
         </div>
 
         {loading && top10.length === 0 ? (
-          <div className="space-y-2 p-4">
+          <div className="space-y-3 p-5">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="skeleton h-10 w-full rounded" />
+              <div key={i} className="skeleton h-9 w-full" />
             ))}
           </div>
         ) : top10.length === 0 ? (
-          <div className="px-4 py-10 text-center text-xs text-slate-500">
-            No earthquakes match the current filter criteria.
+          <div className="px-5 py-12 text-center text-[13px] text-[#777777]">
+            No earthquakes match the selected filters.
           </div>
         ) : (
-          <div className="divide-y divide-[#151f33]">
+          <div className="divide-y divide-[#EFEFEA]">
             {top10.map((ev, index) => {
               const style = getMagnitudeStyle(ev.magnitude);
-              const maxBarMag = Math.max(top10[0]?.magnitude || 1, 1);
-              const barPct = Math.max(((ev.magnitude || 0) / maxBarMag) * 100, 12);
+              const maxMag = Math.max(top10[0]?.magnitude || 1, 1);
+              const barPct = Math.max(((ev.magnitude || 0) / maxMag) * 100, 10);
               return (
                 <div
                   key={ev.id}
@@ -160,43 +166,35 @@ export default function Analytics({
                       onNavigateToMap?.();
                     }
                   }}
-                  className="flex cursor-pointer flex-col gap-2 px-4 py-3 transition-colors hover:bg-[#10182b] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex cursor-pointer flex-col gap-2 px-5 py-3 transition-colors hover:bg-[#FAF9F6] sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className="w-5 shrink-0 font-mono text-xs text-slate-500 tabular-nums">
+                  <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <span className="w-5 shrink-0 font-mono text-[11px] text-[#92928C] tabular-nums">
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     <span
-                      className={`inline-flex min-w-14 shrink-0 items-center justify-center rounded border px-2 py-0.5 font-mono text-xs font-bold tabular-nums ${style.bgClass} ${style.textClass} ${style.borderClass}`}
+                      className="w-12 shrink-0 font-mono text-[13px] font-semibold tabular-nums"
+                      style={{ color: style.stroke }}
                     >
                       M {formatMagnitude(ev.magnitude)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-xs font-medium text-slate-100">
-                        {ev.place}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
-                        <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                          <Layers className="h-3 w-3" />
-                          {formatDepth(ev.depth)}
-                        </span>
-                        <span className="font-mono tabular-nums">
-                          {formatDateTime(ev.time, useUTC)}
-                        </span>
+                      <div className="truncate text-[13px] text-[#171717]">{ev.place}</div>
+                      <div className="mt-0.5 font-mono text-[11px] text-[#777777] tabular-nums">
+                        {formatDepth(ev.depth)} · {formatDateTime(ev.time, useUTC)}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 pl-8 sm:pl-0">
-                    <div className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-[#151f33] md:block">
+                  <div className="flex items-center gap-4 pl-9 sm:pl-0">
+                    <div className="hidden h-1 w-24 bg-[#EFEFEA] md:block">
                       <div
-                        className="h-full rounded-full"
+                        className="h-full"
                         style={{ width: `${barPct}%`, backgroundColor: style.color }}
                       />
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-amber-300">
-                      <MapPin className="h-3 w-3" />
-                      Locate
+                    <span className="text-[12px] text-[#777777] hover:text-[#171717]">
+                      Map
                     </span>
                     {ev.url && (
                       <a
@@ -204,10 +202,10 @@ export default function Analytics({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="rounded border border-[#1f2c44] bg-[#090e19] p-1 text-slate-400 hover:border-amber-500/40 hover:text-amber-300"
+                        className="text-[#777777] hover:text-[#E66B35]"
                         aria-label={`USGS report for ${ev.place}`}
                       >
-                        <ExternalLink className="h-3 w-3" />
+                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.6} />
                       </a>
                     )}
                   </div>

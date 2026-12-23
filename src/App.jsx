@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, RefreshCw, X } from 'lucide-react';
-import Sidebar from './components/Sidebar';
+import { AlertCircle, CheckCircle2, RefreshCw, X } from 'lucide-react';
 import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard';
 import Analytics from './pages/Analytics';
@@ -42,8 +41,6 @@ function loadSettings() {
 
 export default function App() {
   const [activePage, setActivePage] = useState('overview');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [timeRange, setTimeRange] = useState(DEFAULT_TIME_RANGE);
   const [searchQuery, setSearchQuery] = useState('');
@@ -62,14 +59,12 @@ export default function App() {
   const [settings, setSettings] = useState(loadSettings);
   const [countdownSec, setCountdownSec] = useState(AUTO_REFRESH_INTERVAL_MS / 1000);
 
-  // Notifications state
   const [alertsDrawerOpen, setAlertsDrawerOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [unreadAlerts, setUnreadAlerts] = useState(0);
   const knownEventIdsRef = useRef(new Set());
   const isInitialLoadRef = useRef(true);
 
-  // Overlapping request guards
   const inFlightRef = useRef(false);
   const abortControllerRef = useRef(null);
 
@@ -91,10 +86,7 @@ export default function App() {
 
   const loadData = useCallback(
     async ({ range = timeRange, manual = false } = {}) => {
-      // Prevent overlapping requests for the same cycle unless user switches range
-      if (inFlightRef.current && !manual) {
-        return;
-      }
+      if (inFlightRef.current && !manual) return;
 
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -105,17 +97,13 @@ export default function App() {
       inFlightRef.current = true;
 
       setIsRefreshing(true);
-      if (events.length === 0) {
-        setLoading(true);
-      }
+      if (events.length === 0) setLoading(true);
       setApiStatus((prev) => (prev === 'error' ? 'loading' : prev));
 
       try {
         const result = await fetchEarthquakes(range, controller.signal);
-
         if (controller.signal.aborted) return;
 
-        // Detect newly arrived significant events after initial load
         if (!isInitialLoadRef.current && settings.notificationsEnabled) {
           const newSignificant = result.events.filter(
             (ev) =>
@@ -127,17 +115,18 @@ export default function App() {
           if (newSignificant.length > 0) {
             setUnreadAlerts((c) => c + newSignificant.length);
             const newest = newSignificant.slice(0, 3);
-            setToasts((prev) => [
-              ...newest.map((ev) => ({
-                id: `${ev.id}-${Date.now()}`,
-                event: ev,
-              })),
-              ...prev,
-            ].slice(0, 4));
+            setToasts((prev) =>
+              [
+                ...newest.map((ev) => ({
+                  id: `${ev.id}-${Date.now()}`,
+                  event: ev,
+                })),
+                ...prev,
+              ].slice(0, 4)
+            );
           }
         }
 
-        // Record known event IDs
         for (const ev of result.events) {
           knownEventIdsRef.current.add(ev.id);
         }
@@ -150,7 +139,6 @@ export default function App() {
         setApiStatus('connected');
         setCountdownSec(AUTO_REFRESH_INTERVAL_MS / 1000);
 
-        // Keep selectedEvent synced if it exists in the new payload
         setSelectedEvent((prev) => {
           if (!prev) return null;
           return result.events.find((e) => e.id === prev.id) || prev;
@@ -170,7 +158,6 @@ export default function App() {
     [timeRange, events.length, settings.alertThreshold, settings.notificationsEnabled]
   );
 
-  // Fetch when timeRange changes
   useEffect(() => {
     setSelectedEvent(null);
     isInitialLoadRef.current = true;
@@ -178,14 +165,11 @@ export default function App() {
     loadData({ range: timeRange, manual: true });
 
     return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
+      if (abortControllerRef.current) abortControllerRef.current.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeRange]);
 
-  // 60-second auto-refresh countdown loop
   useEffect(() => {
     if (!settings.autoRefresh) return undefined;
 
@@ -202,7 +186,6 @@ export default function App() {
     return () => clearInterval(tick);
   }, [settings.autoRefresh, timeRange, loadData]);
 
-  // Auto-dismiss toasts after 8 seconds
   useEffect(() => {
     if (toasts.length === 0) return undefined;
     const timer = setTimeout(() => {
@@ -240,163 +223,162 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#070b14] text-slate-200">
-      <Sidebar
+    <div className="flex min-h-screen flex-col bg-[#F7F7F4] text-[#171717]">
+      <Navbar
         activePage={activePage}
         onNavigate={setActivePage}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
+        onManualRefresh={() => loadData({ range: timeRange, manual: true })}
+        isRefreshing={isRefreshing}
+        lastUpdated={lastUpdated}
+        nextRefreshSec={countdownSec}
+        autoRefreshEnabled={settings.autoRefresh}
         apiStatus={apiStatus}
-        latencyMs={metadata?.latencyMs}
+        useUTC={settings.useUTC}
+        unreadAlerts={unreadAlerts}
+        onOpenAlerts={handleOpenAlerts}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <Navbar
-          activePage={activePage}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onManualRefresh={() => loadData({ range: timeRange, manual: true })}
-          isRefreshing={isRefreshing}
-          lastUpdated={lastUpdated}
-          nextRefreshSec={countdownSec}
-          autoRefreshEnabled={settings.autoRefresh}
-          apiStatus={apiStatus}
-          useUTC={settings.useUTC}
-          unreadAlerts={unreadAlerts}
-          onOpenAlerts={handleOpenAlerts}
-        />
-
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-          {/* API Error Banner */}
-          {error && (
+      <main className="flex-1">
+        {error && (
+          <div className="mx-auto max-w-[1400px] px-4 pt-6 sm:px-6 lg:px-8">
             <div
               role="alert"
-              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/35 bg-red-950/35 px-4 py-3 text-xs text-red-200"
+              className="flex flex-wrap items-center justify-between gap-3 border border-[#D94343]/40 bg-[#FDF3F3] px-4 py-3 text-[12px] text-[#8B1E1E]"
             >
-              <div className="flex items-center gap-2.5">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 text-[#D94343]" />
                 <span>
-                  <strong className="font-semibold">USGS API Sync Issue:</strong> {error}
-                  {events.length > 0 && ' Showing last successfully fetched dataset.'}
+                  <strong className="font-medium">USGS API error:</strong> {error}
+                  {events.length > 0 && ' Displaying last successfully loaded feed.'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => loadData({ range: timeRange, manual: true })}
-                className="inline-flex items-center gap-1.5 rounded border border-red-500/40 bg-red-500/15 px-2.5 py-1 font-medium text-red-200 hover:bg-red-500/25"
+                className="inline-flex items-center gap-1.5 border border-[#D94343] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#D94343] hover:bg-[#D94343] hover:text-[#FFFFFF]"
               >
                 <RefreshCw className="h-3 w-3" />
-                Retry Now
+                Retry
               </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Active Page */}
-          {activePage === 'overview' && (
-            <Dashboard
-              events={events}
-              filteredEvents={filteredEvents}
-              loading={loading}
-              timeRange={timeRange}
-              onTimeRangeChange={setTimeRange}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              minMag={minMag}
-              onMinMagChange={setMinMag}
-              selectedEvent={selectedEvent}
-              onSelectEvent={setSelectedEvent}
-              onExportCsv={handleExportCsv}
-              useUTC={settings.useUTC}
-              mapOnly={false}
-              maxMarkers={settings.maxMarkers}
-            />
-          )}
+        {activePage === 'overview' && (
+          <Dashboard
+            events={events}
+            filteredEvents={filteredEvents}
+            loading={loading}
+            timeRange={timeRange}
+            onTimeRangeChange={setTimeRange}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            minMag={minMag}
+            onMinMagChange={setMinMag}
+            selectedEvent={selectedEvent}
+            onSelectEvent={setSelectedEvent}
+            onExportCsv={handleExportCsv}
+            useUTC={settings.useUTC}
+            mapOnly={false}
+            maxMarkers={settings.maxMarkers}
+          />
+        )}
 
-          {activePage === 'map' && (
-            <Dashboard
-              events={events}
-              filteredEvents={filteredEvents}
-              loading={loading}
-              timeRange={timeRange}
-              onTimeRangeChange={setTimeRange}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              minMag={minMag}
-              onMinMagChange={setMinMag}
-              selectedEvent={selectedEvent}
-              onSelectEvent={setSelectedEvent}
-              onExportCsv={handleExportCsv}
-              useUTC={settings.useUTC}
-              mapOnly={true}
-              maxMarkers={settings.maxMarkers}
-            />
-          )}
+        {activePage === 'map' && (
+          <Dashboard
+            events={events}
+            filteredEvents={filteredEvents}
+            loading={loading}
+            timeRange={timeRange}
+            onTimeRangeChange={setTimeRange}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            minMag={minMag}
+            onMinMagChange={setMinMag}
+            selectedEvent={selectedEvent}
+            onSelectEvent={setSelectedEvent}
+            onExportCsv={handleExportCsv}
+            useUTC={settings.useUTC}
+            mapOnly={true}
+            maxMarkers={settings.maxMarkers}
+          />
+        )}
 
-          {activePage === 'history' && (
-            <History
-              events={events}
-              filteredEvents={filteredEvents}
-              loading={loading}
-              timeRange={timeRange}
-              onTimeRangeChange={setTimeRange}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              minMag={minMag}
-              onMinMagChange={setMinMag}
-              selectedEvent={selectedEvent}
-              onSelectEvent={setSelectedEvent}
-              onExportCsv={handleExportCsv}
-              useUTC={settings.useUTC}
-            />
-          )}
+        {activePage === 'history' && (
+          <History
+            events={events}
+            filteredEvents={filteredEvents}
+            loading={loading}
+            timeRange={timeRange}
+            onTimeRangeChange={setTimeRange}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            minMag={minMag}
+            onMinMagChange={setMinMag}
+            selectedEvent={selectedEvent}
+            onSelectEvent={setSelectedEvent}
+            onExportCsv={handleExportCsv}
+            useUTC={settings.useUTC}
+          />
+        )}
 
-          {activePage === 'analytics' && (
-            <Analytics
-              events={events}
-              filteredEvents={filteredEvents}
-              loading={loading}
-              timeRange={timeRange}
-              onTimeRangeChange={setTimeRange}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              minMag={minMag}
-              onMinMagChange={setMinMag}
-              onSelectEvent={setSelectedEvent}
-              onNavigateToMap={() => setActivePage('map')}
-              onExportCsv={handleExportCsv}
-              useUTC={settings.useUTC}
-            />
-          )}
+        {activePage === 'analytics' && (
+          <Analytics
+            events={events}
+            filteredEvents={filteredEvents}
+            loading={loading}
+            timeRange={timeRange}
+            onTimeRangeChange={setTimeRange}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            minMag={minMag}
+            onMinMagChange={setMinMag}
+            onSelectEvent={setSelectedEvent}
+            onNavigateToMap={() => setActivePage('map')}
+            onExportCsv={handleExportCsv}
+            useUTC={settings.useUTC}
+          />
+        )}
 
-          {activePage === 'settings' && (
-            <Settings
-              settings={settings}
-              onUpdateSettings={updateSettings}
-              metadata={metadata}
-              onManualRefresh={() => loadData({ range: timeRange, manual: true })}
-            />
-          )}
+        {activePage === 'settings' && (
+          <Settings
+            settings={settings}
+            onUpdateSettings={updateSettings}
+            metadata={metadata}
+            onManualRefresh={() => loadData({ range: timeRange, manual: true })}
+          />
+        )}
+      </main>
 
-          {/* Footer attribution */}
-          <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#151f33] pt-4 text-[11px] text-slate-500">
-            <span>
-              SEISMIC WATCH · Live telemetry powered by the{' '}
-              <a
-                href="https://earthquake.usgs.gov/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-slate-400 underline-offset-2 hover:text-amber-300 hover:underline"
-              >
-                USGS Earthquake Hazards Program
-              </a>
-            </span>
-            <span>Map tiles © OpenStreetMap contributors</span>
-          </footer>
-        </main>
-      </div>
+      <footer className="mt-10 border-t border-[#E5E5E0] bg-[#FFFFFF]">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2 px-4 py-4 text-[12px] text-[#777777] sm:px-6 lg:px-8">
+          <span>
+            Seismic Watch · Real-time data from the{' '}
+            <a
+              href="https://earthquake.usgs.gov/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#171717] underline underline-offset-2 hover:text-[#E66B35]"
+            >
+              USGS Earthquake Hazards Program
+            </a>
+          </span>
+          <span>
+            Base map ©{' '}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#171717] underline underline-offset-2 hover:text-[#E66B35]"
+            >
+              OpenStreetMap
+            </a>{' '}
+            contributors
+          </span>
+        </div>
+      </footer>
 
-      {/* Significant Events Slide-Over Drawer */}
+      {/* Significant events drawer */}
       {alertsDrawerOpen && (
         <div
           className="fixed inset-0 z-[1300] flex justify-end"
@@ -405,79 +387,73 @@ export default function App() {
           aria-label="Significant earthquake alerts"
         >
           <div
-            className="fixed inset-0 bg-black/60"
+            className="fixed inset-0 bg-[#171717]/30"
             onClick={() => setAlertsDrawerOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-10 flex h-full w-full max-w-sm flex-col border-l border-[#1b263b] bg-[#090e19] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#1b263b] px-4 py-3.5">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-orange-400" />
-                <h2 className="text-xs font-semibold tracking-wide text-slate-100 uppercase">
-                  Significant Events (M {settings.alertThreshold.toFixed(1)}+)
-                </h2>
-              </div>
+          <div className="relative z-10 flex h-full w-full max-w-sm flex-col border-l border-[#E5E5E0] bg-[#FFFFFF]">
+            <div className="flex h-14 items-center justify-between border-b border-[#E5E5E0] px-5">
+              <h2 className="text-[13px] font-medium text-[#171717]">
+                Significant events (M {settings.alertThreshold.toFixed(1)}+)
+              </h2>
               <button
                 type="button"
                 onClick={() => setAlertsDrawerOpen(false)}
-                className="rounded p-1 text-slate-400 hover:bg-[#162036] hover:text-white"
-                aria-label="Close alerts panel"
+                className="p-1 text-[#777777] hover:text-[#171717]"
+                aria-label="Close alerts"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.6} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3">
+            <div className="flex-1 divide-y divide-[#EFEFEA] overflow-y-auto">
               {significantEvents.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <CheckCircle2 className="h-6 w-6 text-emerald-500/80" />
-                  <p className="mt-2 text-xs font-medium text-slate-300">
-                    No M {settings.alertThreshold.toFixed(1)}+ events in current window
+                <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                  <CheckCircle2 className="h-5 w-5 text-[#5C8D6B]" strokeWidth={1.6} />
+                  <p className="mt-2 text-[13px] text-[#171717]">
+                    No M {settings.alertThreshold.toFixed(1)}+ events in window
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    Monitoring continues automatically every 60 seconds.
+                  <p className="mt-1 text-[12px] text-[#777777]">
+                    Monitoring automatically refreshes every 60 seconds.
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {significantEvents.map((ev) => {
-                    const style = getMagnitudeStyle(ev.magnitude);
-                    return (
-                      <button
-                        key={ev.id}
-                        type="button"
-                        onClick={() => {
-                          handleSelectAndLocate(ev);
-                          if (activePage !== 'overview' && activePage !== 'map') {
-                            setActivePage('map');
-                          }
-                        }}
-                        className="flex w-full items-start gap-3 rounded-md border border-[#1b263b] bg-[#0c1220] p-3 text-left transition-colors hover:border-[#283652] hover:bg-[#11192c]"
+                significantEvents.map((ev) => {
+                  const style = getMagnitudeStyle(ev.magnitude);
+                  return (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      onClick={() => {
+                        handleSelectAndLocate(ev);
+                        if (activePage !== 'overview' && activePage !== 'map') {
+                          setActivePage('map');
+                        }
+                      }}
+                      className="flex w-full items-start gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[#FAF9F6]"
+                    >
+                      <span
+                        className="w-11 shrink-0 font-mono text-[12px] font-semibold tabular-nums"
+                        style={{ color: style.stroke }}
                       >
-                        <span
-                          className={`inline-flex shrink-0 items-center justify-center rounded border px-2 py-0.5 font-mono text-xs font-bold tabular-nums ${style.bgClass} ${style.textClass} ${style.borderClass}`}
-                        >
-                          {formatMagnitude(ev.magnitude)}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-xs font-medium text-slate-100">
-                            {ev.place}
-                          </div>
-                          <div className="mt-1 font-mono text-[10px] text-slate-500 tabular-nums">
-                            {formatDateTime(ev.time, settings.useUTC)}
-                          </div>
+                        M {formatMagnitude(ev.magnitude)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] text-[#171717]">{ev.place}</div>
+                        <div className="mt-0.5 font-mono text-[11px] text-[#777777] tabular-nums">
+                          {formatDateTime(ev.time, settings.useUTC)}
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Toast notifications for newly detected significant events */}
+      {/* Toast notifications */}
       {toasts.length > 0 && (
         <div
           className="fixed bottom-4 right-4 z-[1400] flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2"
@@ -488,17 +464,17 @@ export default function App() {
             return (
               <div
                 key={id}
-                className="flex items-start gap-2.5 rounded-lg border border-[#283652] bg-[#0c1220] p-3 shadow-2xl"
+                className="flex items-start gap-2.5 border border-[#171717] bg-[#FFFFFF] p-3.5"
               >
-                <AlertTriangle
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                  style={{ color: style.color }}
+                <span
+                  className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: style.color }}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-semibold text-slate-100">
-                    New M {formatMagnitude(event.magnitude)} Earthquake
+                  <div className="font-mono text-[11px] font-semibold text-[#171717]">
+                    New M {formatMagnitude(event.magnitude)} earthquake
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-slate-300">{event.place}</p>
+                  <p className="mt-0.5 truncate text-[12px] text-[#555555]">{event.place}</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -506,15 +482,15 @@ export default function App() {
                       setActivePage('map');
                       dismissToast(id);
                     }}
-                    className="mt-1.5 text-[11px] font-medium text-amber-400 hover:text-amber-300"
+                    className="mt-1 text-[11px] font-medium text-[#E66B35] hover:underline"
                   >
-                    Locate on map →
+                    Locate on map
                   </button>
                 </div>
                 <button
                   type="button"
                   onClick={() => dismissToast(id)}
-                  className="text-slate-500 hover:text-slate-200"
+                  className="text-[#777777] hover:text-[#171717]"
                   aria-label="Dismiss notification"
                 >
                   <X className="h-3.5 w-3.5" />

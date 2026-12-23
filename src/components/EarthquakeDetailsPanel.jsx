@@ -1,14 +1,5 @@
 import React, { useEffect } from 'react';
-import {
-  AlertTriangle,
-  Compass,
-  ExternalLink,
-  Layers,
-  MapPin,
-  ShieldCheck,
-  Waves,
-  X,
-} from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import {
   formatDateTime,
   formatDepth,
@@ -34,150 +25,97 @@ export default function EarthquakeDetailsPanel({ event, onClose, useUTC = false 
 
   return (
     <div
-      className="rounded-lg border border-[#283652] bg-[#0c1220] p-4 shadow-xl"
+      className="border border-[#171717] bg-[#FFFFFF]"
       role="region"
       aria-label="Selected earthquake details"
     >
-      <div className="flex items-start justify-between gap-3 border-b border-[#1b263b] pb-3">
-        <div className="flex items-center gap-3">
-          <div
-            className="flex h-12 min-w-16 flex-col items-center justify-center rounded-md border px-2"
-            style={{
-              borderColor: `${style.color}55`,
-              backgroundColor: `${style.color}16`,
-            }}
-          >
-            <span
-              className="font-mono text-lg font-bold leading-none tabular-nums"
-              style={{ color: style.color }}
-            >
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E5E0] px-5 py-4">
+        <div className="flex min-w-0 items-baseline gap-4">
+          <div className="flex shrink-0 items-baseline gap-1 font-mono tabular-nums">
+            <span className="text-[12px] text-[#777777]">M</span>
+            <span className="text-[28px] font-medium leading-none" style={{ color: style.color }}>
               {formatMagnitude(event.magnitude)}
             </span>
-            <span className="mt-1 text-[9px] font-semibold tracking-wider text-slate-400 uppercase">
-              {event.magType || 'MAG'}
-            </span>
           </div>
-
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                {style.description} Seismic Event
-              </span>
-              {event.tsunami && (
-                <span className="inline-flex items-center gap-1 rounded border border-red-500/40 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-300 uppercase">
-                  <Waves className="h-3 w-3" />
-                  Tsunami Alert
-                </span>
-              )}
-            </div>
-            <h3 className="mt-0.5 text-sm font-semibold text-slate-100">{event.place}</h3>
-            <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-              ID: {event.id} · {formatRelativeTime(event.time)}
+            <h3 className="font-serif text-[20px] font-normal leading-snug text-[#171717]">
+              {event.place}
+            </h3>
+            <p className="mt-0.5 font-mono text-[11px] text-[#777777]">
+              {event.id} · {style.description} · {formatRelativeTime(event.time)}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-md border border-[#1b263b] bg-[#070b14] p-1.5 text-slate-400 transition-colors hover:border-[#283652] hover:text-slate-100"
-          aria-label="Close earthquake details"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          {event.url && (
+            <a
+              href={event.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 border border-[#171717] bg-[#171717] px-3 text-[12px] font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F2F2F]"
+            >
+              USGS report
+              <ExternalLink className="h-3 w-3" strokeWidth={1.6} />
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center border border-[#E5E5E0] bg-[#FFFFFF] text-[#777777] transition-colors hover:border-[#171717] hover:text-[#171717]"
+            aria-label="Close details"
+          >
+            <X className="h-4 w-4" strokeWidth={1.6} />
+          </button>
+        </div>
       </div>
 
-      {/* Telemetry grid */}
-      <dl className="mt-3.5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-        <div className="rounded-md border border-[#1b263b] bg-[#070b14] px-3 py-2">
-          <dt className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Compass className="h-3 w-3" /> Latitude
-          </dt>
-          <dd className="mt-1 font-mono font-medium text-slate-200 tabular-nums">
+      <dl className="grid grid-cols-2 divide-x divide-y divide-[#E5E5E0] text-[12px] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
+        <div className="px-5 py-3.5">
+          <dt className="text-[11px] text-[#777777]">Latitude</dt>
+          <dd className="mt-1 font-mono text-[#171717] tabular-nums">
             {event.latitude !== null ? `${event.latitude.toFixed(4)}°` : 'N/A'}
           </dd>
         </div>
-
-        <div className="rounded-md border border-[#1b263b] bg-[#070b14] px-3 py-2">
-          <dt className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <MapPin className="h-3 w-3" /> Longitude
-          </dt>
-          <dd className="mt-1 font-mono font-medium text-slate-200 tabular-nums">
+        <div className="px-5 py-3.5">
+          <dt className="text-[11px] text-[#777777]">Longitude</dt>
+          <dd className="mt-1 font-mono text-[#171717] tabular-nums">
             {event.longitude !== null ? `${event.longitude.toFixed(4)}°` : 'N/A'}
           </dd>
         </div>
-
-        <div className="rounded-md border border-[#1b263b] bg-[#070b14] px-3 py-2">
-          <dt className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Layers className="h-3 w-3" /> Depth
-          </dt>
-          <dd className="mt-1 font-mono font-medium text-slate-200 tabular-nums">
+        <div className="px-5 py-3.5">
+          <dt className="text-[11px] text-[#777777]">Depth</dt>
+          <dd className="mt-1 font-mono text-[#171717] tabular-nums">
             {formatDepth(event.depth)}{' '}
-            <span className="text-[10px] font-sans text-slate-500">
+            <span className="font-sans text-[11px] text-[#777777]">
               ({getDepthCategory(event.depth)})
             </span>
           </dd>
         </div>
-
-        <div className="rounded-md border border-[#1b263b] bg-[#070b14] px-3 py-2">
-          <dt className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <ShieldCheck className="h-3 w-3" /> Status
-          </dt>
-          <dd className="mt-1 capitalize font-medium text-slate-200">
-            {event.status || 'Unknown'}
-          </dd>
-        </div>
-
-        <div className="col-span-2 rounded-md border border-[#1b263b] bg-[#070b14] px-3 py-2">
-          <dt className="text-[11px] text-slate-500">Date &amp; Time</dt>
-          <dd className="mt-1 font-mono font-medium text-slate-200 tabular-nums">
+        <div className="px-5 py-3.5">
+          <dt className="text-[11px] text-[#777777]">Date &amp; time</dt>
+          <dd className="mt-1 font-mono text-[11px] text-[#171717] tabular-nums">
             {formatDateTime(event.time, useUTC)}
           </dd>
         </div>
-
-        <div className="rounded-md border border-[#1b263b] bg-[#070b14] px-3 py-2">
-          <dt className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <AlertTriangle className="h-3 w-3" /> Tsunami Alert
-          </dt>
-          <dd
-            className={`mt-1 font-medium ${
-              event.tsunami ? 'text-red-400' : 'text-emerald-400'
-            }`}
-          >
-            {event.tsunami ? 'Warning Issued' : 'None Flagged'}
+        <div className="px-5 py-3.5">
+          <dt className="text-[11px] text-[#777777]">Tsunami alert</dt>
+          <dd className={`mt-1 font-medium ${event.tsunami ? 'text-[#D94343]' : 'text-[#555555]'}`}>
+            {event.tsunami ? 'Warning issued' : 'None flagged'}
           </dd>
         </div>
-
-        <div className="rounded-md border border-[#1b263b] bg-[#070b14] px-3 py-2">
-          <dt className="text-[11px] text-slate-500">Significance</dt>
-          <dd className="mt-1 font-mono font-medium text-slate-200 tabular-nums">
-            {event.sig !== null ? event.sig : 'N/A'}
+        <div className="px-5 py-3.5">
+          <dt className="text-[11px] text-[#777777]">Event status</dt>
+          <dd className="mt-1 capitalize text-[#171717]">
+            {event.status || 'Unknown'}
             {event.felt !== null && (
-              <span className="ml-1.5 text-[10px] font-sans text-slate-500">
-                · {event.felt} felt
+              <span className="ml-1 font-mono text-[11px] text-[#777777]">
+                ({event.felt} felt)
               </span>
             )}
           </dd>
         </div>
       </dl>
-
-      {/* Footer action */}
-      {event.url && (
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span className="text-[11px] text-slate-500">
-            Data sourced directly from USGS Earthquake Hazards Program
-          </span>
-          <a
-            href={event.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition-colors hover:bg-amber-500/20"
-          >
-            Open USGS Event Page
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        </div>
-      )}
     </div>
   );
 }

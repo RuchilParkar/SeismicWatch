@@ -1,18 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { Bell, Menu, Radio, RefreshCw } from 'lucide-react';
-import { formatDate, formatTime } from '../utils/earthquakeHelpers';
+import React, { useState } from 'react';
+import { Bell, Menu, RefreshCw, Settings, X } from 'lucide-react';
+import { formatTime } from '../utils/earthquakeHelpers';
 
-const PAGE_TITLES = {
-  overview: { title: 'Global Overview', subtitle: 'Real-time USGS seismic telemetry' },
-  map: { title: 'Live Earthquake Map', subtitle: 'Interactive global epicenter view' },
-  history: { title: 'Earthquake History', subtitle: 'Searchable event log and exports' },
-  analytics: { title: 'Seismic Analytics', subtitle: 'Magnitude, depth and temporal distributions' },
-  settings: { title: 'System Settings', subtitle: 'Refresh intervals, display units and alerts' },
-};
+const NAV_LINKS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'map', label: 'Live Map' },
+  { id: 'history', label: 'History' },
+  { id: 'analytics', label: 'Analytics' },
+];
 
 export default function Navbar({
   activePage,
-  onOpenMobileMenu,
+  onNavigate,
   onManualRefresh,
   isRefreshing,
   lastUpdated,
@@ -23,105 +22,173 @@ export default function Navbar({
   unreadAlerts,
   onOpenAlerts,
 }) {
-  const [now, setNow] = useState(Date.now());
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const meta = PAGE_TITLES[activePage] || PAGE_TITLES.overview;
+  const handleNav = (id) => {
+    onNavigate(id);
+    setMobileMenuOpen(false);
+  };
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#1b263b] bg-[#090e19]/95 px-4 backdrop-blur-sm lg:px-6">
-      {/* Left: mobile menu + page title */}
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="sticky top-0 z-[1000] border-b border-[#E5E5E0] bg-[#FFFFFF]/95 backdrop-blur-xs">
+      <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Left: Wordmark */}
         <button
           type="button"
-          onClick={onOpenMobileMenu}
-          className="rounded-md border border-[#1b263b] bg-[#0c1220] p-2 text-slate-300 hover:bg-[#162036] hover:text-white lg:hidden"
-          aria-label="Open navigation menu"
+          onClick={() => handleNav('overview')}
+          className="shrink-0 text-left text-[13px] font-semibold tracking-[0.12em] text-[#171717] uppercase focus:outline-none"
         >
-          <Menu className="h-4.5 w-4.5" />
+          Seismic Watch
         </button>
 
-        <div className="min-w-0">
-          <h1 className="truncate text-sm font-semibold text-slate-100 sm:text-base">
-            {meta.title}
-          </h1>
-          <p className="hidden truncate text-xs text-slate-500 sm:block">{meta.subtitle}</p>
-        </div>
-      </div>
-
-      {/* Right: status, clock, refresh controls */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Global monitoring status */}
-        <div
-          className="hidden items-center gap-2 rounded-md border border-[#1b263b] bg-[#0c1220] px-2.5 py-1.5 md:flex"
-          title="Global seismic monitoring status"
+        {/* Centre: Horizontal navigation links */}
+        <nav
+          className="hidden items-center gap-7 md:flex"
+          aria-label="Primary navigation"
         >
-          <Radio
-            className={`h-3.5 w-3.5 ${
-              apiStatus === 'error' ? 'text-red-400' : 'text-emerald-400'
-            }`}
-          />
-          <span className="text-[11px] font-medium tracking-wide text-slate-300 uppercase">
-            {apiStatus === 'error' ? 'Degraded' : 'Monitoring'}
-          </span>
-        </div>
+          {NAV_LINKS.map((link) => {
+            const isActive = activePage === link.id;
+            return (
+              <button
+                key={link.id}
+                type="button"
+                onClick={() => handleNav(link.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative py-4 text-[13px] transition-colors ${
+                  isActive
+                    ? 'font-medium text-[#171717]'
+                    : 'font-normal text-[#777777] hover:text-[#171717]'
+                }`}
+              >
+                {link.label}
+                {isActive && (
+                  <span
+                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#E66B35]"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-        {/* Live date & time */}
-        <div className="hidden flex-col items-end border-r border-[#1b263b] pr-3 xl:flex">
-          <span className="font-mono text-xs font-medium text-slate-200 tabular-nums">
-            {formatTime(now, useUTC)}
-          </span>
-          <span className="text-[11px] text-slate-500">{formatDate(now, useUTC)}</span>
-        </div>
-
-        {/* Data refresh indicator */}
-        <div className="hidden flex-col items-end sm:flex">
-          <span className="text-[11px] text-slate-400">
-            {isRefreshing
-              ? 'Updating…'
-              : lastUpdated
-              ? `Updated ${formatTime(lastUpdated, useUTC)}`
-              : 'Awaiting data'}
-          </span>
-          <span className="font-mono text-[10px] text-slate-500 tabular-nums">
-            {autoRefreshEnabled
-              ? `Auto sync in ${nextRefreshSec}s`
-              : 'Auto sync paused'}
-          </span>
-        </div>
-
-        {/* Alerts bell */}
-        <button
-          type="button"
-          onClick={onOpenAlerts}
-          className="relative flex h-9 w-9 items-center justify-center rounded-md border border-[#1b263b] bg-[#0c1220] text-slate-300 transition-colors hover:border-[#283652] hover:bg-[#162036] hover:text-white"
-          aria-label="Significant event alerts"
-          title="Significant event alerts (M 4.5+)"
-        >
-          <Bell className="h-4 w-4" />
-          {unreadAlerts > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
-              {unreadAlerts > 9 ? '9+' : unreadAlerts}
+        {/* Right: Live status, last update, refresh control */}
+        <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-2 lg:flex">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                apiStatus === 'error' ? 'bg-[#D94343]' : 'bg-[#5C8D6B]'
+              }`}
+            />
+            <span className="font-mono text-[11px] text-[#777777] tabular-nums">
+              {apiStatus === 'error'
+                ? 'Offline'
+                : isRefreshing
+                ? 'Updating'
+                : lastUpdated
+                ? `Updated ${formatTime(lastUpdated, useUTC)}`
+                : 'Connecting'}
+              {autoRefreshEnabled && apiStatus !== 'error' && !isRefreshing && (
+                <span className="ml-1 text-[#999993]">· {nextRefreshSec}s</span>
+              )}
             </span>
-          )}
-        </button>
+          </div>
 
-        {/* Manual refresh button */}
-        <button
-          type="button"
-          onClick={onManualRefresh}
-          disabled={isRefreshing}
-          className="flex h-9 items-center gap-2 rounded-md border border-[#283652] bg-[#11192c] px-3 text-xs font-medium text-slate-200 transition-colors hover:bg-[#19253f] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-          aria-label="Refresh earthquake data now"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-amber-400' : ''}`} />
-          <span className="hidden sm:inline">{isRefreshing ? 'Syncing' : 'Refresh'}</span>
-        </button>
+          <button
+            type="button"
+            onClick={onManualRefresh}
+            disabled={isRefreshing}
+            className="flex h-8 items-center gap-1.5 border border-[#E5E5E0] bg-[#FFFFFF] px-2.5 text-[12px] font-medium text-[#171717] transition-colors hover:border-[#CFCFC7] hover:bg-[#F7F7F4] disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label="Refresh earthquake data"
+          >
+            <RefreshCw
+              className={`h-3 w-3 ${isRefreshing ? 'animate-spin text-[#E66B35]' : ''}`}
+              strokeWidth={1.7}
+            />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenAlerts}
+            className="relative flex h-8 w-8 items-center justify-center border border-[#E5E5E0] bg-[#FFFFFF] text-[#555555] transition-colors hover:border-[#CFCFC7] hover:bg-[#F7F7F4] hover:text-[#171717]"
+            aria-label="Significant event alerts"
+            title="Significant event alerts"
+          >
+            <Bell className="h-3.5 w-3.5" strokeWidth={1.6} />
+            {unreadAlerts > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#D94343]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNav('settings')}
+            className={`hidden h-8 w-8 items-center justify-center border transition-colors sm:flex ${
+              activePage === 'settings'
+                ? 'border-[#171717] bg-[#171717] text-[#FFFFFF]'
+                : 'border-[#E5E5E0] bg-[#FFFFFF] text-[#555555] hover:border-[#CFCFC7] hover:bg-[#F7F7F4] hover:text-[#171717]'
+            }`}
+            aria-label="Settings"
+            title="Settings"
+          >
+            <Settings className="h-3.5 w-3.5" strokeWidth={1.6} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="flex h-8 w-8 items-center justify-center border border-[#E5E5E0] bg-[#FFFFFF] text-[#171717] md:hidden"
+            aria-label="Toggle menu"
+          >
+            {mobileMenuOpen ? (
+              <X className="h-4 w-4" strokeWidth={1.6} />
+            ) : (
+              <Menu className="h-4 w-4" strokeWidth={1.6} />
+            )}
+          </button>
+        </div>
       </div>
+
+      {/* Mobile navigation dropdown */}
+      {mobileMenuOpen && (
+        <div className="border-t border-[#E5E5E0] bg-[#FFFFFF] px-4 py-3 md:hidden">
+          <nav className="flex flex-col divide-y divide-[#EFEFEA]" aria-label="Mobile navigation">
+            {NAV_LINKS.map((link) => {
+              const isActive = activePage === link.id;
+              return (
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => handleNav(link.id)}
+                  className={`py-2.5 text-left text-[13px] ${
+                    isActive ? 'font-medium text-[#E66B35]' : 'text-[#171717]'
+                  }`}
+                >
+                  {link.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => handleNav('settings')}
+              className={`py-2.5 text-left text-[13px] ${
+                activePage === 'settings' ? 'font-medium text-[#E66B35]' : 'text-[#171717]'
+              }`}
+            >
+              Settings
+            </button>
+          </nav>
+          <div className="mt-2 flex items-center gap-2 border-t border-[#E5E5E0] pt-2.5 font-mono text-[11px] text-[#777777] tabular-nums">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                apiStatus === 'error' ? 'bg-[#D94343]' : 'bg-[#5C8D6B]'
+              }`}
+            />
+            {lastUpdated ? `Last updated ${formatTime(lastUpdated, useUTC)}` : 'Connecting to USGS'}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

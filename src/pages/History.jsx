@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import FilterBar from '../components/FilterBar';
+import StatCard from '../components/StatCard';
 import EarthquakeTable from '../components/EarthquakeTable';
 import EarthquakeDetailsPanel from '../components/EarthquakeDetailsPanel';
 import { computeStatistics, formatDepth, formatMagnitude } from '../utils/earthquakeHelpers';
@@ -19,15 +20,24 @@ export default function History({
   onExportCsv,
   useUTC,
 }) {
-  const stats = computeStatistics(filteredEvents);
-  const avgDepth =
-    filteredEvents.length > 0
-      ? filteredEvents.reduce((acc, ev) => acc + (ev.depth || 0), 0) /
-        filteredEvents.filter((ev) => ev.depth !== null).length
-      : null;
+  const stats = useMemo(() => computeStatistics(filteredEvents), [filteredEvents]);
+  const avgDepth = useMemo(() => {
+    const valid = filteredEvents.filter((ev) => ev.depth !== null && Number.isFinite(ev.depth));
+    if (valid.length === 0) return null;
+    return valid.reduce((sum, ev) => sum + ev.depth, 0) / valid.length;
+  }, [filteredEvents]);
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mb-6">
+        <p className="text-[11px] font-medium tracking-[0.14em] text-[#E66B35] uppercase">
+          Seismic Archive
+        </p>
+        <h1 className="mt-2 font-serif text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#171717]">
+          Earthquake history and records
+        </h1>
+      </div>
+
       <FilterBar
         timeRange={timeRange}
         onTimeRangeChange={onTimeRangeChange}
@@ -40,49 +50,52 @@ export default function History({
         onExportCsv={onExportCsv}
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-[#1b263b] bg-[#0c1220] px-4 py-3">
-          <div className="text-[11px] font-medium text-slate-500">Matching Records</div>
-          <div className="mt-1 font-mono text-lg font-semibold text-slate-100 tabular-nums">
-            {filteredEvents.length.toLocaleString()}
-          </div>
-        </div>
-        <div className="rounded-lg border border-[#1b263b] bg-[#0c1220] px-4 py-3">
-          <div className="text-[11px] font-medium text-slate-500">Highest Recorded</div>
-          <div className="mt-1 font-mono text-lg font-semibold text-red-400 tabular-nums">
-            {stats.strongest !== null ? `M ${formatMagnitude(stats.strongest)}` : '—'}
-          </div>
-        </div>
-        <div className="rounded-lg border border-[#1b263b] bg-[#0c1220] px-4 py-3">
-          <div className="text-[11px] font-medium text-slate-500">Average Depth</div>
-          <div className="mt-1 font-mono text-lg font-semibold text-slate-200 tabular-nums">
-            {avgDepth !== null && Number.isFinite(avgDepth) ? formatDepth(avgDepth) : '—'}
-          </div>
-        </div>
-        <div className="rounded-lg border border-[#1b263b] bg-[#0c1220] px-4 py-3">
-          <div className="text-[11px] font-medium text-slate-500">Significant (M 4.5+)</div>
-          <div className="mt-1 font-mono text-lg font-semibold text-orange-400 tabular-nums">
-            {stats.significant.toLocaleString()}
-          </div>
-        </div>
+      <div className="grid grid-cols-2 divide-y divide-[#E5E5E0] border-b border-[#E5E5E0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <StatCard
+          label="Matching records"
+          value={filteredEvents.length.toLocaleString()}
+          loading={loading && events.length === 0}
+        />
+        <StatCard
+          label="Strongest magnitude"
+          value={stats.strongest !== null ? formatMagnitude(stats.strongest) : '—'}
+          unit={stats.strongest !== null ? 'Mw' : undefined}
+          tone={stats.strongest >= 5 ? 'danger' : stats.strongest >= 4 ? 'accent' : 'default'}
+          loading={loading && events.length === 0}
+        />
+        <StatCard
+          label="Average depth"
+          value={avgDepth !== null ? formatDepth(avgDepth) : '—'}
+          loading={loading && events.length === 0}
+        />
+        <StatCard
+          label="Significant (M 4.5+)"
+          value={stats.significant.toLocaleString()}
+          tone={stats.significant > 0 ? 'accent' : 'default'}
+          loading={loading && events.length === 0}
+        />
       </div>
 
       {selectedEvent && (
-        <EarthquakeDetailsPanel
-          event={selectedEvent}
-          onClose={() => onSelectEvent(null)}
-          useUTC={useUTC}
-        />
+        <div className="mt-6">
+          <EarthquakeDetailsPanel
+            event={selectedEvent}
+            onClose={() => onSelectEvent(null)}
+            useUTC={useUTC}
+          />
+        </div>
       )}
 
-      <EarthquakeTable
-        events={filteredEvents}
-        selectedEventId={selectedEvent?.id}
-        onSelectEvent={onSelectEvent}
-        useUTC={useUTC}
-        loading={loading}
-        title="Complete Earthquake Event Log"
-      />
+      <div className="mt-8">
+        <EarthquakeTable
+          events={filteredEvents}
+          selectedEventId={selectedEvent?.id}
+          onSelectEvent={onSelectEvent}
+          useUTC={useUTC}
+          loading={loading}
+          title="Complete earthquake event log"
+        />
+      </div>
     </div>
   );
 }

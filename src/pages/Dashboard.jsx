@@ -1,19 +1,11 @@
-import React from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  Gauge,
-  TrendingUp,
-} from 'lucide-react';
+import React, { useMemo } from 'react';
 import StatCard from '../components/StatCard';
 import FilterBar from '../components/FilterBar';
 import EarthquakeMap from '../components/EarthquakeMap';
 import EarthquakeTable from '../components/EarthquakeTable';
 import EarthquakeDetailsPanel from '../components/EarthquakeDetailsPanel';
-import {
-  computeStatistics,
-  formatMagnitude,
-} from '../utils/earthquakeHelpers';
+import { getTimeRangeConfig } from '../services/earthquakeApi';
+import { computeStatistics, formatMagnitude } from '../utils/earthquakeHelpers';
 
 export default function Dashboard({
   events,
@@ -32,10 +24,50 @@ export default function Dashboard({
   mapOnly = false,
   maxMarkers = 1500,
 }) {
-  const stats = computeStatistics(events);
+  const stats = useMemo(() => computeStatistics(events), [events]);
+  const rangeConfig = getTimeRangeConfig(timeRange);
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+      {/* Editorial Hero (Overview only) */}
+      {!mapOnly && (
+        <section className="mb-8 border-b border-[#E5E5E0] pb-7">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+            <div className="max-w-2xl">
+              <p className="text-[11px] font-medium tracking-[0.14em] text-[#E66B35] uppercase">
+                Global Seismic Activity
+              </p>
+              <h1 className="mt-2.5 font-serif text-[32px] font-normal leading-[1.15] tracking-[-0.02em] text-[#171717] sm:text-[42px]">
+                Understanding Earth&apos;s movement through real-time seismic data.
+              </h1>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-[#777777] lg:flex-col lg:items-end">
+              <div>
+                Period:{' '}
+                <span className="font-medium text-[#171717]">{rangeConfig.label}</span>
+              </div>
+              <div className="font-mono text-[11px] text-[#777777]">
+                Source: USGS Earthquake API
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Map-only compact title */}
+      {mapOnly && (
+        <div className="mb-5">
+          <h1 className="font-serif text-[28px] font-normal tracking-[-0.015em] text-[#171717]">
+            Live Seismic Map
+          </h1>
+          <p className="mt-1 text-[13px] text-[#777777]">
+            Real-time global epicenters from the USGS feed · {rangeConfig.label}
+          </p>
+        </div>
+      )}
+
+      {/* Controls */}
       <FilterBar
         timeRange={timeRange}
         onTimeRangeChange={onTimeRangeChange}
@@ -48,33 +80,29 @@ export default function Dashboard({
         onExportCsv={onExportCsv}
       />
 
+      {/* Four statistics in a single horizontal row with thin vertical lines */}
       {!mapOnly && (
         <section
           aria-label="Key seismic statistics"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          className="grid grid-cols-2 divide-y divide-[#E5E5E0] border-b border-[#E5E5E0] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
         >
           <StatCard
-            label="Total Earthquakes"
+            label="Total earthquakes"
             value={stats.total.toLocaleString()}
-            subtitle={`${stats.shallowCount.toLocaleString()} shallow (< 70 km depth)`}
-            icon={Activity}
-            accent="neutral"
+            detail={`${stats.shallowCount.toLocaleString()} shallow (<70 km)`}
             loading={loading && events.length === 0}
           />
           <StatCard
-            label="Strongest Magnitude"
+            label="Strongest magnitude"
             value={stats.strongest !== null ? formatMagnitude(stats.strongest) : '—'}
             unit={stats.strongest !== null ? 'Mw' : undefined}
-            subtitle={stats.strongestEvent?.place || 'No events recorded'}
-            icon={TrendingUp}
-            accent={
+            detail={stats.strongestEvent?.place || 'No events recorded'}
+            tone={
               stats.strongest >= 5
-                ? 'red'
+                ? 'danger'
                 : stats.strongest >= 4
-                ? 'orange'
-                : stats.strongest >= 2
-                ? 'yellow'
-                : 'green'
+                ? 'accent'
+                : 'default'
             }
             loading={loading && events.length === 0}
             onClick={
@@ -82,59 +110,65 @@ export default function Dashboard({
             }
           />
           <StatCard
-            label="Average Magnitude"
+            label="Average magnitude"
             value={stats.average !== null ? stats.average.toFixed(2) : '—'}
-            unit={stats.average !== null ? 'avg' : undefined}
-            subtitle="Mean across valid readings"
-            icon={Gauge}
-            accent="yellow"
+            detail="Mean across valid readings"
             loading={loading && events.length === 0}
           />
           <StatCard
-            label="Significant (M 4.5+)"
+            label="Significant earthquakes"
             value={stats.significant.toLocaleString()}
-            subtitle={
+            detail={
               stats.tsunamiWarnings > 0
-                ? `${stats.tsunamiWarnings} tsunami alert${stats.tsunamiWarnings > 1 ? 's' : ''} active`
-                : 'No tsunami alerts flagged'
+                ? `${stats.tsunamiWarnings} tsunami alert${stats.tsunamiWarnings > 1 ? 's' : ''}`
+                : 'Magnitude 4.5 or higher'
             }
-            icon={AlertTriangle}
-            accent={stats.significant > 0 ? 'orange' : 'green'}
+            tone={stats.significant > 0 ? 'accent' : 'default'}
             loading={loading && events.length === 0}
             onClick={() => onMinMagChange(minMag === '4.5' ? 'all' : '4.5')}
           />
         </section>
       )}
 
-      {/* Selected Event Details Panel */}
-      {selectedEvent && (
-        <EarthquakeDetailsPanel
-          event={selectedEvent}
-          onClose={() => onSelectEvent(null)}
-          useUTC={useUTC}
-        />
-      )}
-
-      {/* Interactive Global Earthquake Map */}
-      <EarthquakeMap
-        events={filteredEvents}
-        selectedEvent={selectedEvent}
-        onSelectEvent={onSelectEvent}
-        useUTC={useUTC}
-        heightClass={mapOnly ? 'h-[calc(100vh-220px)] min-h-[460px]' : 'h-[430px] lg:h-[470px]'}
-        loading={loading}
-        maxMarkers={maxMarkers}
-      />
-
-      {/* Activity Table (shown on Overview) */}
-      {!mapOnly && (
-        <EarthquakeTable
+      {/* World Map Centrepiece */}
+      <section className="mt-7" aria-label="Interactive global earthquake map">
+        <EarthquakeMap
           events={filteredEvents}
-          selectedEventId={selectedEvent?.id}
+          selectedEvent={selectedEvent}
           onSelectEvent={onSelectEvent}
           useUTC={useUTC}
+          heightClass={
+            mapOnly
+              ? 'h-[calc(100vh-260px)] min-h-[500px]'
+              : 'h-[460px] lg:h-[540px]'
+          }
           loading={loading}
+          maxMarkers={maxMarkers}
         />
+      </section>
+
+      {/* Selected Event Inspector */}
+      {selectedEvent && (
+        <section className="mt-6">
+          <EarthquakeDetailsPanel
+            event={selectedEvent}
+            onClose={() => onSelectEvent(null)}
+            useUTC={useUTC}
+          />
+        </section>
+      )}
+
+      {/* Recent Earthquake Activity Table */}
+      {!mapOnly && (
+        <section className="mt-8" aria-label="Recent earthquake activity">
+          <EarthquakeTable
+            events={filteredEvents}
+            selectedEventId={selectedEvent?.id}
+            onSelectEvent={onSelectEvent}
+            useUTC={useUTC}
+            loading={loading}
+          />
+        </section>
       )}
     </div>
   );
