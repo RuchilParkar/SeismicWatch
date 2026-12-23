@@ -67,6 +67,8 @@ export default function App() {
 
   const inFlightRef = useRef(false);
   const abortControllerRef = useRef(null);
+  const loadedRangeRef = useRef(null);
+  const loadDataRef = useRef(null);
 
   const updateSettings = useCallback((patch) => {
     setSettings((prev) => {
@@ -97,7 +99,9 @@ export default function App() {
       inFlightRef.current = true;
 
       setIsRefreshing(true);
-      if (events.length === 0) setLoading(true);
+      if (loadedRangeRef.current !== range) {
+        setLoading(true);
+      }
       setApiStatus((prev) => (prev === 'error' ? 'loading' : prev));
 
       try {
@@ -131,6 +135,7 @@ export default function App() {
           knownEventIdsRef.current.add(ev.id);
         }
         isInitialLoadRef.current = false;
+        loadedRangeRef.current = range;
 
         setEvents(result.events);
         setMetadata(result.metadata);
@@ -145,6 +150,12 @@ export default function App() {
         });
       } catch (err) {
         if (err.name === 'AbortError') return;
+        // Clear displayed events if we failed to load the newly requested timeframe
+        if (loadedRangeRef.current !== range) {
+          setEvents([]);
+          setMetadata(null);
+          setSelectedEvent(null);
+        }
         setError(err.message || 'Unable to connect to the USGS Earthquake API.');
         setApiStatus('error');
       } finally {
@@ -155,8 +166,12 @@ export default function App() {
         }
       }
     },
-    [timeRange, events.length, settings.alertThreshold, settings.notificationsEnabled]
+    [timeRange, settings.alertThreshold, settings.notificationsEnabled]
   );
+
+  useEffect(() => {
+    loadDataRef.current = loadData;
+  }, [loadData]);
 
   useEffect(() => {
     setSelectedEvent(null);
@@ -174,17 +189,17 @@ export default function App() {
     if (!settings.autoRefresh) return undefined;
 
     const tick = setInterval(() => {
-      setCountdownSec((prev) => {
-        if (prev <= 1) {
-          loadData({ range: timeRange, manual: false });
-          return AUTO_REFRESH_INTERVAL_MS / 1000;
-        }
-        return prev - 1;
-      });
+      setCountdownSec((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
 
     return () => clearInterval(tick);
-  }, [settings.autoRefresh, timeRange, loadData]);
+  }, [settings.autoRefresh, timeRange]);
+
+  useEffect(() => {
+    if (!settings.autoRefresh || countdownSec !== 0) return;
+    setCountdownSec(AUTO_REFRESH_INTERVAL_MS / 1000);
+    loadDataRef.current?.({ range: timeRange, manual: false });
+  }, [countdownSec, settings.autoRefresh, timeRange]);
 
   useEffect(() => {
     if (toasts.length === 0) return undefined;
